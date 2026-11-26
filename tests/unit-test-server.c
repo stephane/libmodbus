@@ -227,6 +227,29 @@ int main(int argc, char *argv[])
                        "value (%d) in modbus_reply\n",
                        rc);
             }
+        } else if (function == MODBUS_FC_MASK_WRITE_REGISTER) {
+            if (address == UT_REGISTERS_ADDRESS_INVALID_MASK_ECHO) {
+                const int RAW_RSP_LENGTH = 8;
+                uint8_t raw_rsp[] = {(use_backend == RTU) ? SERVER_ID : 0xFF,
+                                     MODBUS_FC_MASK_WRITE_REGISTER,
+                                     /* Another address */
+                                     0x00,
+                                     0x00,
+                                     /* Another AND mask */
+                                     0xFF,
+                                     0xFF,
+                                     /* Another OR mask */
+                                     0x00,
+                                     0x00};
+
+                printf("Reply with invalid echoed address and masks\n");
+                /* The transaction ID is only used by the TCP backends */
+                modbus_send_raw_request_tid(ctx,
+                                            raw_rsp,
+                                            RAW_RSP_LENGTH * sizeof(uint8_t),
+                                            MODBUS_GET_INT16_FROM_INT8(query, 0));
+                continue;
+            }
         }
 
         rc = modbus_reply(ctx, query, rc, mb_mapping);
