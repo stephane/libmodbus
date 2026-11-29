@@ -311,13 +311,18 @@ int main(int argc, char *argv[])
     }
 
     /* MASKS */
-    printf("1/1 Write mask: ");
+    printf("1/2 Write mask: ");
     rc = modbus_write_register(ctx, UT_REGISTERS_ADDRESS, 0x12);
     rc = modbus_mask_write_register(ctx, UT_REGISTERS_ADDRESS, 0xF2, 0x25);
     ASSERT_TRUE(rc != -1, "FAILED (%x == -1)\n", rc);
     rc = modbus_read_registers(ctx, UT_REGISTERS_ADDRESS, 1, tab_rp_registers);
     ASSERT_TRUE(
         tab_rp_registers[0] == 0x17, "FAILED (%0X != %0X)\n", tab_rp_registers[0], 0x17);
+
+    printf("2/2 Write mask with invalid echoed address and masks: ");
+    rc = modbus_mask_write_register(
+        ctx, UT_REGISTERS_ADDRESS_INVALID_MASK_ECHO, 0xF2, 0x25);
+    ASSERT_TRUE(rc == -1 && errno == EMBBADDATA, "FAILED (rc %d)\n", rc);
 
     printf("\nTEST FLOATS\n");
     /** FLOAT **/

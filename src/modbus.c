@@ -690,6 +690,21 @@ static int check_confirmation(modbus_t *ctx, uint8_t *req, uint8_t *rsp, int rsp
             /* 1 Write functions & others */
             req_nb_value = rsp_nb_value = 1;
             break;
+        case MODBUS_FC_MASK_WRITE_REGISTER:
+            /* address in request and response must be equal */
+            if ((req[offset + 1] != rsp[offset + 1]) ||
+                (req[offset + 2] != rsp[offset + 2])) {
+                resp_addr_ok = FALSE;
+            }
+            /* AND and OR masks in request and response must be equal */
+            if ((req[offset + 3] != rsp[offset + 3]) ||
+                (req[offset + 4] != rsp[offset + 4]) ||
+                (req[offset + 5] != rsp[offset + 5]) ||
+                (req[offset + 6] != rsp[offset + 6])) {
+                resp_data_ok = FALSE;
+            }
+            req_nb_value = rsp_nb_value = 1;
+            break;
         default:
             /* 1 Write functions & others */
             req_nb_value = rsp_nb_value = 1;
