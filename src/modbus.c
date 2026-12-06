@@ -1290,6 +1290,14 @@ int modbus_reply_exception(modbus_t *ctx, const uint8_t *req, unsigned int excep
     /* Positive exception code */
     if (exception_code < MODBUS_EXCEPTION_MAX) {
         rsp[rsp_length++] = exception_code;
+
+        /* Suppress any responses in RTU when the request was a broadcast, excepted
+         * when quirk is enabled (same as modbus_reply). */
+        if (ctx->backend->backend_type == _MODBUS_BACKEND_TYPE_RTU &&
+            slave == MODBUS_BROADCAST_ADDRESS &&
+            !(ctx->quirks & MODBUS_QUIRK_REPLY_TO_BROADCAST)) {
+            return 0;
+        }
         return send_msg(ctx, rsp, rsp_length);
     } else {
         errno = EINVAL;
@@ -1306,6 +1314,7 @@ int modbus_proxy(modbus_t *frontend_ctx,
                  int req_length)
 {
     int rc;
+    int slave;
     int frontend_header_length;
     int frontend_checksum_length;
     int backend_header_length;
@@ -1343,7 +1352,8 @@ int modbus_proxy(modbus_t *frontend_ctx,
     }
 
     /* Set the slave address on the backend context */
-    rc = modbus_set_slave(backend_ctx, req[frontend_header_length - 1]);
+    slave = req[frontend_header_length - 1];
+    rc = modbus_set_slave(backend_ctx, slave);
     if (rc == -1) {
         modbus_reply_exception(frontend_ctx, req, MODBUS_EXCEPTION_GATEWAY_PATH);
         return -1;
@@ -1372,6 +1382,14 @@ int modbus_proxy(modbus_t *frontend_ctx,
     if (rc == -1) {
         modbus_reply_exception(frontend_ctx, req, MODBUS_EXCEPTION_GATEWAY_PATH);
         return -1;
+    }
+
+    /* No response is returned to a broadcast request on a serial line so there
+       is nothing to wait for from the backend and nothing to relay to the
+       frontend. */
+    if (backend_ctx->backend->backend_type == _MODBUS_BACKEND_TYPE_RTU &&
+        slave == MODBUS_BROADCAST_ADDRESS) {
+        return 0;
     }
 
     /* Receive the response from the backend */
@@ -1441,6 +1459,13 @@ int modbus_proxy(modbus_t *frontend_ctx,
         frontend_rsp_length += data_length;
     }
 
+    /* Suppress any responses in RTU when the request was a broadcast, excepted when
+     * quirk is enabled (same as modbus_reply). */
+    if (frontend_ctx->backend->backend_type == _MODBUS_BACKEND_TYPE_RTU &&
+        slave == MODBUS_BROADCAST_ADDRESS &&
+        !(frontend_ctx->quirks & MODBUS_QUIRK_REPLY_TO_BROADCAST)) {
+        return 0;
+    }
     return send_msg(frontend_ctx, frontend_rsp, frontend_rsp_length);
 }
 

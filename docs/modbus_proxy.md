@@ -40,10 +40,18 @@ sent back to the frontend client:
 - `MODBUS_EXCEPTION_GATEWAY_TARGET` (0x0B) if the backend device does not
   respond (timeout) or sends an invalid response
 
+A broadcast request (slave address 0) forwarded to an RTU backend gets no
+response from the serial line, so the function returns without waiting for one
+and nothing is relayed to the frontend. When `frontend_ctx` is RTU, no response
+or exception is sent on the frontend serial line for a broadcast request (unless
+the `MODBUS_QUIRK_REPLY_TO_BROADCAST` quirk is enabled on `frontend_ctx`), as in
+[modbus_reply](modbus_reply.md).
+
 ## Return value
 
 The function shall return the length of the response sent on `frontend_ctx` if
-successful. Otherwise it shall return -1 and set errno.
+successful, or 0 when no response is sent for a broadcast request. Otherwise it
+shall return -1 and set errno.
 
 ## Errors
 

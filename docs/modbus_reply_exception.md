@@ -33,8 +33,10 @@ The initial request `req` is required to build a valid response.
 
 ## Return value
 
-The function shall return the length of the response sent if
-successful. Otherwise it shall return -1 and set errno.
+The function shall return the length of the response sent if successful. In RTU,
+no response is sent to a broadcast request (unless the
+`MODBUS_QUIRK_REPLY_TO_BROADCAST` quirk is enabled) and the function shall
+return 0. Otherwise it shall return -1 and set errno.
 
 ## Errors
 
