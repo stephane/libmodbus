@@ -14,6 +14,10 @@
 #endif
 #if defined(HAVE_STRUCT_TERMIOS2)
 #include <sys/ioctl.h>
+/* musl's <sys/ioctl.h> does not define TCGETS2/TCSETS2 */
+#ifndef TCGETS2
+#include <asm/ioctls.h>
+#endif
 #endif
 #include "modbus-private.h"
 #include <assert.h>
