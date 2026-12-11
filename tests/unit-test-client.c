@@ -868,6 +868,10 @@ int test_server(modbus_t *ctx, int use_backend)
     const int INVALID_FC = 0x42;
     const int INVALID_FC_REQ_LEN = 6;
     uint8_t invalid_fc_raw_req[] = {slave, 0x42, 0x00, 0x00, 0x00, 0x00};
+    /* Invalid function code which already carries the exception bit */
+    const int INVALID_FC_WITH_EXCEPTION_BIT = 0x83;
+    const int INVALID_FC_WITH_EXCEPTION_BIT_REQ_LEN = 2;
+    uint8_t invalid_fc_with_exception_bit_raw_req[] = {slave, 0x83};
 
     int req_length;
     uint8_t rsp[MODBUS_TCP_MAX_ADU_LENGTH];
@@ -989,6 +993,18 @@ int test_server(modbus_t *ctx, int use_backend)
                               backend_offset);
     if (rc == -1)
         goto close;
+
+    /* Test invalid function code with the exception bit already set: the
+       returned function code must keep it instead of wrapping around. */
+    modbus_send_raw_request(ctx,
+                            invalid_fc_with_exception_bit_raw_req,
+                            INVALID_FC_WITH_EXCEPTION_BIT_REQ_LEN * sizeof(uint8_t));
+    rc = modbus_receive_confirmation(ctx, rsp);
+    printf("Return an exception on function code with the exception bit set: ");
+    ASSERT_TRUE(rc == (backend_length + EXCEPTION_RC) &&
+                    rsp[backend_offset] == INVALID_FC_WITH_EXCEPTION_BIT &&
+                    rsp[backend_offset + 1] == MODBUS_EXCEPTION_ILLEGAL_FUNCTION,
+                "")
 
     /* Test invalid function code */
     modbus_send_raw_request(

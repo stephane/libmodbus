@@ -785,8 +785,12 @@ static int response_exception(modbus_t *ctx,
         modbus_flush(ctx);
     }
 
-    /* Build exception response */
-    sft->function = sft->function + 0x80;
+    /* Build exception response. The exception function code is the request
+       function code with its highest bit set, so it has to be ORed: an
+       addition carries out of the 8 bit field when the bit is already set
+       (0x83 + 0x80 is stored as 0x03) and the frame then reads as a regular
+       response. */
+    sft->function = sft->function | 0x80;
     rsp_length = ctx->backend->build_response_basis(sft, rsp);
     rsp[rsp_length++] = exception_code;
 
@@ -1283,7 +1287,8 @@ int modbus_reply_exception(modbus_t *ctx, const uint8_t *req, unsigned int excep
     function = req[offset];
 
     sft.slave = slave;
-    sft.function = function + 0x80;
+    /* ORed, see response_exception() */
+    sft.function = function | 0x80;
     sft.t_id = ctx->backend->get_response_tid(req);
     rsp_length = ctx->backend->build_response_basis(&sft, rsp);
 
