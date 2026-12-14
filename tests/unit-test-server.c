@@ -184,6 +184,19 @@ int main(int argc, char *argv[])
                 printf("Reply with an invalid TID or slave\n");
                 modbus_send_raw_request(ctx, raw_req, RAW_REQ_LENGTH * sizeof(uint8_t));
                 continue;
+            } else if (address == UT_REGISTERS_ADDRESS_INVALID_EXCEPTION_CODE) {
+                const int RAW_RSP_LENGTH = 3;
+                uint8_t raw_rsp[] = {(use_backend == RTU) ? SERVER_ID : 0xFF,
+                                     MODBUS_FC_READ_HOLDING_REGISTERS | 0x80,
+                                     0x00};
+
+                printf("Reply with an exception code of 0\n");
+                modbus_send_raw_request_tid(
+                    ctx,
+                    raw_rsp,
+                    RAW_RSP_LENGTH * sizeof(uint8_t),
+                    (use_backend == RTU) ? 0 : MODBUS_GET_INT16_FROM_INT8(query, 0));
+                continue;
             } else if (address == UT_REGISTERS_ADDRESS_SLEEP_500_MS) {
                 printf("Sleep 0.5 s before replying\n");
                 usleep(500000);
