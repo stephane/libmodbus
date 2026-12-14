@@ -602,7 +602,8 @@ static int check_confirmation(modbus_t *ctx, uint8_t *req, uint8_t *rsp, int rsp
             /* Valid exception code received */
 
             int exception_code = rsp[offset + 1];
-            if (exception_code < MODBUS_EXCEPTION_MAX) {
+            if (exception_code >= MODBUS_EXCEPTION_ILLEGAL_FUNCTION &&
+                exception_code < MODBUS_EXCEPTION_MAX) {
                 errno = MODBUS_ENOBASE + exception_code;
             } else {
                 errno = EMBBADEXC;
@@ -1288,7 +1289,8 @@ int modbus_reply_exception(modbus_t *ctx, const uint8_t *req, unsigned int excep
     rsp_length = ctx->backend->build_response_basis(&sft, rsp);
 
     /* Positive exception code */
-    if (exception_code < MODBUS_EXCEPTION_MAX) {
+    if (exception_code >= MODBUS_EXCEPTION_ILLEGAL_FUNCTION &&
+        exception_code < MODBUS_EXCEPTION_MAX) {
         rsp[rsp_length++] = exception_code;
         return send_msg(ctx, rsp, rsp_length);
     } else {

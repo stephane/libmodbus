@@ -779,6 +779,23 @@ int main(int argc, char *argv[])
     printf("* modbus_read_registers at special address: ");
     ASSERT_TRUE(rc == -1 && errno == EMBXSBUSY, "");
 
+    rc = modbus_read_registers(
+        ctx, UT_REGISTERS_ADDRESS_INVALID_EXCEPTION_CODE, 1, tab_rp_registers);
+    printf("* modbus_read_registers with an exception code of 0: ");
+    ASSERT_TRUE(rc == -1 && errno == EMBBADEXC, "");
+
+    {
+        int header_length = modbus_get_header_length(ctx);
+        uint8_t req[MODBUS_MAX_ADU_LENGTH] = {0};
+
+        req[header_length - 1] = (use_backend == RTU) ? SERVER_ID : MODBUS_TCP_SLAVE;
+        req[header_length] = MODBUS_FC_READ_HOLDING_REGISTERS;
+
+        rc = modbus_reply_exception(ctx, req, 0);
+        printf("* modbus_reply_exception with an exception code of 0: ");
+        ASSERT_TRUE(rc == -1 && errno == EINVAL, "");
+    }
+
     /** Run a few tests to challenge the server code **/
     if (test_server(ctx, use_backend) == -1) {
         goto close;
