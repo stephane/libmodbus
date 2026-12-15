@@ -326,10 +326,16 @@ static int _connect(int sockfd,
         rc = getsockopt(sockfd, SOL_SOCKET, SO_ERROR, (void *) &optval, &optlen);
         if (rc == 0 && optval == 0) {
             return 0;
-        } else {
-            errno = ECONNREFUSED;
-            return -1;
         }
+#ifdef OS_WIN32
+        /* SO_ERROR is a WSA error code on Windows, not an errno value */
+        errno = ECONNREFUSED;
+#else
+        if (rc == 0) {
+            errno = optval;
+        }
+#endif
+        return -1;
     }
     return rc;
 }
