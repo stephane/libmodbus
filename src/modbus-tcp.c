@@ -194,6 +194,20 @@ static ssize_t _modbus_tcp_recv(modbus_t *ctx, uint8_t *rsp, int rsp_length)
 
 static int _modbus_tcp_check_integrity(modbus_t *ctx, uint8_t *msg, const int msg_length)
 {
+    unsigned int protocol_id;
+
+    /* The protocol identifier of the MBAP header is always 0 for Modbus, see MODBUS
+       Messaging on TCP/IP Implementation Guide V1.0b (pages 24/46 and 29/46): a
+       message carrying another value must be discarded. */
+    protocol_id = (msg[2] << 8) + msg[3];
+    if (protocol_id != 0x0) {
+        if (ctx->debug) {
+            fprintf(stderr, "Invalid protocol ID received 0x%X (not 0x0)\n", protocol_id);
+        }
+        errno = EMBBADDATA;
+        return -1;
+    }
+
     return msg_length;
 }
 
