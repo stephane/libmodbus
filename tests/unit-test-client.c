@@ -629,7 +629,9 @@ int main(int argc, char *argv[])
     printf("3/3 Response with an invalid TID or slave: ");
     rc = modbus_read_registers(
         ctx, UT_REGISTERS_ADDRESS_INVALID_TID_OR_SLAVE, 1, tab_rp_registers);
-    ASSERT_TRUE(rc == -1, "");
+    ASSERT_TRUE(rc == -1 && errno == ((use_backend == RTU) ? EMBBADSLAVE : EMBBADDATA),
+                "errno is %d",
+                errno);
 
     printf("1/2 Report slave ID truncated: \n");
     /* Set a marker to ensure limit is respected */
