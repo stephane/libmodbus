@@ -586,8 +586,15 @@ static int check_confirmation(modbus_t *ctx, uint8_t *req, uint8_t *rsp, int rsp
         rc = ctx->backend->pre_check_confirmation(ctx, req, rsp, rsp_length);
         if (rc == -1) {
             if (ctx->error_recovery & MODBUS_ERROR_RECOVERY_PROTOCOL) {
+                /* The backend has already set errno and the recovery below can
+                   replace it (modbus_flush() leaves the errno of its own read on
+                   an empty socket), so save and restore it. The other branches
+                   of this function set errno after the recovery. */
+                int saved_errno = errno;
+
                 _sleep_response_timeout(ctx);
                 modbus_flush(ctx);
+                errno = saved_errno;
             }
             return -1;
         }
