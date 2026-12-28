@@ -747,11 +747,13 @@ int main(int argc, char *argv[])
         usleep(11 * 5000);
         modbus_flush(ctx);
 
-        /* Timeout of 7ms between bytes */
-        modbus_set_byte_timeout(ctx, 0, 7000);
+        /* The server sleeps at least 5 ms between bytes. Allow for timer
+         * granularity and scheduling delays while keeping the byte timeout
+         * shorter than the minimum time for the full 11-byte reply. */
+        modbus_set_byte_timeout(ctx, 0, 50000);
         rc = modbus_read_registers(
             ctx, UT_REGISTERS_ADDRESS_BYTE_SLEEP_5_MS, 1, tab_rp_registers);
-        printf("2/2 Adapted byte timeout (7ms > 5ms): ");
+        printf("2/2 Adapted byte timeout (50ms > 5ms): ");
         ASSERT_TRUE(rc == 1, "");
     }
 
