@@ -617,7 +617,9 @@ int modbus_tcp_listen(modbus_t *ctx, int nb_connection)
 
     enable = 1;
 #ifdef _WIN32
-    if (setsockopt(new_s, SOL_SOCKET, SO_REUSEADDR, (const char *)&enable, sizeof(enable)) == -1) {
+    /* Windows leaves a listening address and port free for any other local
+       process to bind unless the owner claims it with SO_EXCLUSIVEADDRUSE. */
+    if (setsockopt(new_s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&enable, sizeof(enable)) == -1) {
 #else
     if (setsockopt(new_s, SOL_SOCKET, SO_REUSEADDR, (const void *)&enable, sizeof(enable)) == -1) {
 #endif
@@ -740,7 +742,8 @@ int modbus_tcp_pi_listen(modbus_t *ctx, int nb_connection)
         } else {
             int enable = 1;
 #ifdef _WIN32
-            rc = setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&enable, sizeof(enable));
+            /* See the comment in modbus_tcp_listen() */
+            rc = setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&enable, sizeof(enable));
 #else
             rc = setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const void *)&enable, sizeof(enable));
 #endif
