@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #include "unit-test.h"
@@ -991,13 +992,28 @@ int test_server(modbus_t *ctx, int use_backend)
         goto close;
 
     /* Test invalid function code */
+    struct timeval tv_before;
+    struct timeval tv_after;
+
+    gettimeofday(&tv_before, NULL);
     modbus_send_raw_request(
         ctx, invalid_fc_raw_req, INVALID_FC_REQ_LEN * sizeof(uint8_t));
     rc = modbus_receive_confirmation(ctx, rsp);
+    gettimeofday(&tv_after, NULL);
     printf("Return an exception on unknown function code: ");
     ASSERT_TRUE(rc == (backend_length + EXCEPTION_RC) &&
                     rsp[backend_offset] == (0x80 + INVALID_FC),
                 "")
+
+    if (use_backend != RTU) {
+        /* Only a serial line needs to wait before flushing, so the exception
+           must come back without the server response timeout (0.5 s) */
+        double elapsed_ms = (tv_after.tv_sec - tv_before.tv_sec) * 1000.0 +
+                            (tv_after.tv_usec - tv_before.tv_usec) / 1000.0;
+
+        printf("* exception not delayed by the response timeout: ");
+        ASSERT_TRUE(elapsed_ms < 250.0, "FAILED (%.1f ms)\n", elapsed_ms);
+    }
 
     modbus_set_response_timeout(ctx, old_response_to_sec, old_response_to_usec);
     return 0;
