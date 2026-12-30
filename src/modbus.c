@@ -779,9 +779,15 @@ static int response_exception(modbus_t *ctx,
         va_end(ap);
     }
 
-    /* Flush if required */
+    /* Flush if required. The wait before the flush is there to let the
+       remainder of a mis-framed indication arrive at the baud rate of a serial
+       line so it gets discarded too. A Modbus/TCP indication is already in the
+       socket buffer when the reply is built, so the wait drains nothing more
+       and only blocks the server for the response timeout. */
     if (to_flush) {
-        _sleep_response_timeout(ctx);
+        if (ctx->backend->backend_type == _MODBUS_BACKEND_TYPE_RTU) {
+            _sleep_response_timeout(ctx);
+        }
         modbus_flush(ctx);
     }
 
