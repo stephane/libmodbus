@@ -865,6 +865,20 @@ int test_server(modbus_t *ctx, int use_backend)
                                0x01,
                                0x00,
                                0x64};
+    /* Write multiple coils request with a byte count of 2 instead of 1 */
+    const int WRITE_BITS_RAW_REQ_LEN = 9;
+    uint8_t write_bits_raw_req[] = {slave,
+                                    MODBUS_FC_WRITE_MULTIPLE_COILS,
+                                    /* Address */
+                                    UT_BITS_ADDRESS >> 8,
+                                    UT_BITS_ADDRESS & 0xFF,
+                                    /* 1 value... */
+                                    0x00,
+                                    0x01,
+                                    /* ...but 2 bytes of data */
+                                    0x02,
+                                    0x01,
+                                    0x00};
     const int INVALID_FC = 0x42;
     const int INVALID_FC_REQ_LEN = 6;
     uint8_t invalid_fc_raw_req[] = {slave, 0x42, 0x00, 0x00, 0x00, 0x00};
@@ -989,6 +1003,17 @@ int test_server(modbus_t *ctx, int use_backend)
                               backend_offset);
     if (rc == -1)
         goto close;
+
+    /* The byte count must be the quantity of coils divided by 8, rounded up */
+    modbus_send_raw_request(
+        ctx, write_bits_raw_req, WRITE_BITS_RAW_REQ_LEN * sizeof(uint8_t));
+    rc = modbus_receive_confirmation(ctx, rsp);
+    printf("* try function 0x%X: write 1 value with a byte count of 2: ",
+           MODBUS_FC_WRITE_MULTIPLE_COILS);
+    ASSERT_TRUE(rc == (backend_length + EXCEPTION_RC) &&
+                    rsp[backend_offset] == (0x80 + MODBUS_FC_WRITE_MULTIPLE_COILS) &&
+                    rsp[backend_offset + 1] == MODBUS_EXCEPTION_ILLEGAL_DATA_VALUE,
+                "");
 
     /* Test invalid function code */
     modbus_send_raw_request(
